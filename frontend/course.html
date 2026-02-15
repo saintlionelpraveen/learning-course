@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course — LearnCode</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    <style>
+        .course-header {
+            padding: 40px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            gap: 24px
+        }
+
+        .course-header .icon {
+            font-size: 3.5rem
+        }
+
+        .course-header h1 {
+            font-size: 2rem;
+            margin-bottom: 4px
+        }
+
+        .course-header p {
+            color: var(--text-muted);
+            max-width: 600px
+        }
+
+        .module-card {
+            margin-bottom: 16px;
+            cursor: pointer
+        }
+
+        .module-card .mod-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .module-card .mod-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .module-card .mod-lessons {
+            margin-top: 16px;
+            display: none
+        }
+
+        .module-card.open .mod-lessons {
+            display: block
+        }
+
+        .lesson-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            transition: background var(--transition-fast);
+            cursor: pointer
+        }
+
+        .lesson-item:hover {
+            background: var(--accent-light)
+        }
+
+        .lesson-item .lesson-title {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .lesson-item .lesson-xp {
+            font-size: 0.8rem;
+            color: var(--text-muted)
+        }
+
+        .chevron {
+            transition: transform 0.3s;
+            display: inline-block
+        }
+
+        .module-card.open .chevron {
+            transform: rotate(90deg)
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-size: 0.9rem
+        }
+
+        .back-link:hover {
+            color: var(--accent)
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-logo">⚡ LearnCode</a>
+            <div class="navbar-links"><a href="/dashboard">Dashboard</a><a href="/playground">Playground</a><a
+                    href="/leaderboard">Leaderboard</a></div>
+            <div class="navbar-auth"><button class="theme-toggle" onclick="toggleTheme()">☀️</button></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <a href="/dashboard" class="back-link">← Back to Dashboard</a>
+            <div id="loading" class="loading-spinner">
+                <div class="spinner"></div>
+            </div>
+            <div id="content" style="display:none">
+                <div class="course-header anim-fade-in-up">
+                    <span class="icon" id="courseIcon"></span>
+                    <div>
+                        <h1 id="courseTitle"></h1>
+                        <p id="courseDesc"></p>
+                        <div style="display:flex;gap:12px;margin-top:12px">
+                            <span class="badge badge-primary" id="courseStats"></span>
+                            <span class="badge badge-success" id="courseDiff"></span>
+                        </div>
+                    </div>
+                </div>
+                <div id="modulesContainer"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/theme.js"></script>
+    <script src="/js/api.js"></script>
+    <script>
+        const slug = window.location.pathname.split('/course/')[1];
+        if (!slug) window.location.href = '/dashboard';
+
+        (async () => {
+            try {
+                const course = await api.getCourse(slug);
+                document.title = `${course.title} — LearnCode`;
+                document.getElementById('courseIcon').textContent = course.icon;
+                document.getElementById('courseTitle').textContent = course.title;
+                document.getElementById('courseDesc').textContent = course.description || '';
+                document.getElementById('courseStats').textContent = `${course.total_lessons} Lessons • ${course.estimated_hours}h`;
+                document.getElementById('courseDiff').textContent = course.difficulty;
+
+                const container = document.getElementById('modulesContainer');
+                for (const mod of course.modules) {
+                    const modData = await api.getModule(slug, mod.slug);
+                    const modEl = document.createElement('div');
+                    modEl.className = 'card module-card anim-fade-in-up';
+                    modEl.innerHTML = `
+            <div class="mod-header" onclick="this.parentElement.classList.toggle('open')">
+              <h3>${mod.icon} ${mod.title} <span class="badge badge-primary" style="font-size:0.7rem">${modData.lessons.length} lessons</span></h3>
+              <span class="chevron">▶</span>
+            </div>
+            <div class="mod-lessons">
+              ${modData.lessons.map(l => `
+                <div class="lesson-item" onclick="location.href='/lesson/${slug}/${mod.slug}/${l.slug}'">
+                  <span class="lesson-title">📄 ${l.title}</span>
+                  <span class="lesson-xp">+${l.xp_reward} XP</span>
+                </div>
+              `).join('')}
+            </div>
+          `;
+                    container.appendChild(modEl);
+                }
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+            } catch (e) { console.error(e); document.getElementById('loading').innerHTML = '<p>Course not found</p>'; }
+        })();
+    </script>
+</body>
+
+</html>

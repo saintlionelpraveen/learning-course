@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz — LearnCode</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    <style>
+        .quiz-container {
+            max-width: 720px;
+            margin: 0 auto
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px
+        }
+
+        .quiz-header h1 {
+            font-size: 1.5rem
+        }
+
+        .timer {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .question-card {
+            margin-bottom: 24px;
+            padding: 28px
+        }
+
+        .question-num {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 8px
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 20px
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem
+        }
+
+        .option:hover {
+            border-color: var(--accent);
+            background: var(--accent-light)
+        }
+
+        .option.selected {
+            border-color: var(--accent);
+            background: var(--accent-light);
+            font-weight: 600
+        }
+
+        .option.correct {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.1)
+        }
+
+        .option.wrong {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.1)
+        }
+
+        .option-letter {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0
+        }
+
+        .option.selected .option-letter {
+            background: var(--accent);
+            color: white
+        }
+
+        .quiz-actions {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 32px
+        }
+
+        .results-card {
+            text-align: center;
+            padding: 48px
+        }
+
+        .results-score {
+            font-size: 4rem;
+            font-weight: 800;
+            margin: 16px 0
+        }
+
+        .results-score.passed {
+            color: var(--success)
+        }
+
+        .results-score.failed {
+            color: var(--danger)
+        }
+
+        .explanation {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border-radius: 8px
+        }
+
+        .quiz-progress {
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 99px;
+            margin-bottom: 24px;
+            overflow: hidden
+        }
+
+        .quiz-progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 99px;
+            transition: width 0.3s
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-logo">⚡ LearnCode</a>
+            <div class="navbar-links"><a href="/dashboard">Dashboard</a><a href="/playground">Playground</a></div>
+            <div class="navbar-auth"><button class="theme-toggle" onclick="toggleTheme()">☀️</button></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container quiz-container">
+            <div id="loading" class="loading-spinner">
+                <div class="spinner"></div>
+            </div>
+            <div id="quizView" style="display:none">
+                <div class="quiz-header anim-fade-in-up">
+                    <h1 id="quizTitle">📝 Quiz</h1>
+                    <div class="timer" id="timer">⏱ 5:00</div>
+                </div>
+                <div class="quiz-progress">
+                    <div class="quiz-progress-fill" id="progressFill" style="width:0%"></div>
+                </div>
+                <div id="questionsContainer"></div>
+                <div class="quiz-actions">
+                    <button class="btn btn-primary btn-lg" onclick="submitQuiz()" id="submitBtn">Submit Answers</button>
+                </div>
+            </div>
+            <div id="resultsView" style="display:none" class="anim-scale-in">
+                <div class="card results-card">
+                    <h2>Quiz Results</h2>
+                    <div class="results-score" id="resultScore"></div>
+                    <p id="resultMsg" style="font-size:1.2rem;margin-bottom:8px"></p>
+                    <p id="resultXP" style="color:var(--accent);font-weight:600"></p>
+                    <div style="margin-top:24px;display:flex;justify-content:center;gap:12px">
+                        <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+                        <button class="btn btn-primary" onclick="location.reload()">Retry</button>
+                    </div>
+                </div>
+                <div id="reviewContainer" style="margin-top:32px"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/theme.js"></script>
+    <script src="/js/api.js"></script>
+    <script>
+        const lessonId = window.location.pathname.split('/quiz/')[1];
+        if (!lessonId) window.location.href = '/dashboard';
+        let quizData = null, answers = {}, timerInterval = null, timeLeft = 300, startTime = Date.now();
+
+        (async () => {
+            try {
+                quizData = await api.getQuiz(parseInt(lessonId));
+                document.getElementById('quizTitle').textContent = quizData.title;
+                timeLeft = quizData.time_limit_seconds || 300;
+                updateTimer();
+                timerInterval = setInterval(() => { timeLeft--; updateTimer(); if (timeLeft <= 0) submitQuiz(); }, 1000);
+
+                const container = document.getElementById('questionsContainer');
+                quizData.questions.forEach((q, i) => {
+                    const div = document.createElement('div');
+                    div.className = 'card question-card anim-fade-in-up';
+                    div.style.animationDelay = `${i * 0.1}s`;
+                    div.innerHTML = `
+            <div class="question-num">Question ${i + 1} of ${quizData.questions.length}</div>
+            <div class="question-text">${q.question_text}</div>
+            <div class="options">
+              ${['a', 'b', 'c', 'd'].map(opt => `
+                <div class="option" data-qid="${q.id}" data-opt="${opt}" onclick="selectOption(this)">
+                  <span class="option-letter">${opt.toUpperCase()}</span>
+                  <span>${q['option_' + opt]}</span>
+                </div>`).join('')}
+            </div>
+            <div class="explanation" id="exp_${q.id}" style="display:none"></div>
+          `;
+                    container.appendChild(div);
+                });
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('quizView').style.display = 'block';
+            } catch (e) { document.getElementById('loading').innerHTML = '<p style="text-align:center">No quiz available for this lesson.</p>'; }
+        })();
+
+        function updateTimer() {
+            const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+            document.getElementById('timer').textContent = `⏱ ${m}:${s.toString().padStart(2, '0')}`;
+            if (timeLeft <= 30) document.getElementById('timer').style.color = 'var(--danger)';
+        }
+
+        function selectOption(el) {
+            const qid = el.dataset.qid;
+            document.querySelectorAll(`.option[data-qid="${qid}"]`).forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            answers[qid] = el.dataset.opt;
+            const answered = Object.keys(answers).length;
+            document.getElementById('progressFill').style.width = `${(answered / quizData.questions.length) * 100}%`;
+        }
+
+        async function submitQuiz() {
+            clearInterval(timerInterval);
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true; btn.textContent = 'Submitting...';
+            const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+            try {
+                const result = await api.submitQuiz(quizData.id, answers, timeTaken);
+                document.getElementById('quizView').style.display = 'none';
+                const scoreEl = document.getElementById('resultScore');
+                scoreEl.textContent = `${result.percentage}%`;
+                scoreEl.className = `results-score ${result.passed ? 'passed' : 'failed'}`;
+                document.getElementById('resultMsg').textContent = result.passed ? '🎉 Congratulations! You passed!' : '😅 Not quite. Try again!';
+                document.getElementById('resultXP').textContent = `+${result.xp_earned} XP earned`;
+
+                // Show review
+                const review = document.getElementById('reviewContainer');
+                quizData.questions.forEach((q, i) => {
+                    const correct = result.correct_answers[String(q.id)];
+                    const userAns = answers[String(q.id)] || 'none';
+                    const isCorrect = userAns === correct;
+                    const div = document.createElement('div');
+                    div.className = 'card question-card';
+                    div.innerHTML = `
+            <div class="question-num">Q${i + 1} — ${isCorrect ? '✅ Correct' : '❌ Incorrect'}</div>
+            <div class="question-text">${q.question_text}</div>
+            <div class="options">
+              ${['a', 'b', 'c', 'd'].map(opt => `
+                <div class="option ${opt === correct ? 'correct' : ''} ${opt === userAns && opt !== correct ? 'wrong' : ''}">
+                  <span class="option-letter">${opt.toUpperCase()}</span>
+                  <span>${q['option_' + opt]}</span>
+                </div>`).join('')}
+            </div>
+            ${result.explanations[String(q.id)] ? `<div class="explanation" style="display:block">💡 ${result.explanations[String(q.id)]}</div>` : ''}
+          `;
+                    review.appendChild(div);
+                });
+
+                document.getElementById('resultsView').style.display = 'block';
+            } catch (e) { btn.textContent = 'Error — Try again'; btn.disabled = false; }
+        }
+    </script>
+</body>
+
+</html>

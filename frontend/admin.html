@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — LearnCode</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    <style>
+        .admin-header {
+            margin-bottom: 32px
+        }
+
+        .admin-header h1 {
+            font-size: 2rem;
+            margin-bottom: 4px
+        }
+
+        .admin-header p {
+            color: var(--text-muted)
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap
+        }
+
+        .admin-tab {
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            transition: all 0.2s
+        }
+
+        .admin-tab.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent)
+        }
+
+        .admin-section {
+            display: none
+        }
+
+        .admin-section.active {
+            display: block
+        }
+
+        .admin-card {
+            padding: 24px
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-logo">⚡ LearnCode</a>
+            <div class="navbar-links"><a href="/dashboard">Dashboard</a><a href="/admin-panel"
+                    style="color:var(--accent)">Admin</a></div>
+            <div class="navbar-auth"><button class="theme-toggle" onclick="toggleTheme()">☀️</button><button
+                    class="btn btn-ghost btn-sm" onclick="api.clearToken();location='/'">Logout</button></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="admin-header anim-fade-in-up">
+                <h1>⚙️ Admin Panel</h1>
+                <p>Manage courses, users, and content</p>
+            </div>
+            <div id="loading" class="loading-spinner">
+                <div class="spinner"></div>
+            </div>
+            <div id="content" style="display:none">
+                <div class="stats-grid"
+                    style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:32px" id="statsGrid">
+                </div>
+                <div class="admin-tabs">
+                    <button class="admin-tab active" onclick="showSection('users',this)">👥 Users</button>
+                    <button class="admin-tab" onclick="showSection('courses',this)">📚 Courses</button>
+                </div>
+                <div id="users" class="admin-section active">
+                    <div class="card admin-card">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Name</th>
+                                    <th>XP</th>
+                                    <th>Level</th>
+                                    <th>Admin</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="courses" class="admin-section">
+                    <div class="card admin-card">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Icon</th>
+                                    <th>Title</th>
+                                    <th>Slug</th>
+                                    <th>Lessons</th>
+                                    <th>Hours</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coursesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/theme.js"></script>
+    <script src="/js/api.js"></script>
+    <script>
+        if (!api.isLoggedIn()) { location = '/login'; }
+        function showSection(id, btn) { document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active')); btn.classList.add('active'); }
+        (async () => {
+            try {
+                const user = api.getUser(); if (!user?.is_admin) { document.getElementById('loading').innerHTML = '<p style="text-align:center">⛔ Admin access required</p>'; return; }
+                const [stats, users, courses] = await Promise.all([api.getAdminStats(), api.getAdminUsers(), api.getCourses()]);
+                document.getElementById('statsGrid').innerHTML = Object.entries(stats).map(([k, v]) => `<div class="stat-card"><div class="stat-value">${v}</div><div class="stat-label">${k.replace('total_', '')}</div></div>`).join('');
+                document.getElementById('usersBody').innerHTML = users.map(u => `<tr><td>${u.id}</td><td>${u.username}</td><td>${u.email}</td><td>${u.full_name || '-'}</td><td>${u.xp_points}</td><td>${u.level}</td><td>${u.is_admin ? '✅' : '—'}</td></tr>`).join('');
+                document.getElementById('coursesBody').innerHTML = courses.map(c => `<tr><td>${c.id}</td><td>${c.icon}</td><td>${c.title}</td><td>${c.slug}</td><td>${c.total_lessons}</td><td>${c.estimated_hours}h</td></tr>`).join('');
+                document.getElementById('loading').style.display = 'none'; document.getElementById('content').style.display = 'block';
+            } catch (e) { console.error(e); document.getElementById('loading').innerHTML = '<p>Error loading admin data</p>'; }
+        })();
+    </script>
+</body>
+
+</html>

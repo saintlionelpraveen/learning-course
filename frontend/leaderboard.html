@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard — LearnCode</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    <style>
+        .lb-header {
+            text-align: center;
+            padding: 40px 0 32px
+        }
+
+        .lb-header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px
+        }
+
+        .lb-header p {
+            color: var(--text-muted)
+        }
+
+        .lb-card {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0;
+            overflow: hidden
+        }
+
+        .lb-row {
+            display: grid;
+            grid-template-columns: 60px 1fr 120px 80px 80px;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s
+        }
+
+        .lb-row:hover {
+            background: var(--accent-light)
+        }
+
+        .lb-row.header {
+            font-weight: 700;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em
+        }
+
+        .lb-rank {
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-align: center
+        }
+
+        .lb-rank.gold {
+            color: #FFD700
+        }
+
+        .lb-rank.silver {
+            color: #C0C0C0
+        }
+
+        .lb-rank.bronze {
+            color: #CD7F32
+        }
+
+        .lb-user {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .lb-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 0.85rem
+        }
+
+        .lb-username {
+            font-weight: 600
+        }
+
+        .lb-name {
+            font-size: 0.8rem;
+            color: var(--text-muted)
+        }
+
+        .lb-xp {
+            font-weight: 700;
+            color: var(--accent)
+        }
+
+        .lb-level {
+            text-align: center
+        }
+
+        .lb-streak {
+            text-align: center
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-logo">⚡ LearnCode</a>
+            <div class="navbar-links"><a href="/dashboard">Dashboard</a><a href="/playground">Playground</a><a
+                    href="/leaderboard" style="color:var(--accent)">Leaderboard</a></div>
+            <div class="navbar-auth"><button class="theme-toggle" onclick="toggleTheme()">☀️</button></div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="lb-header anim-fade-in-up">
+                <h1>🏆 Leaderboard</h1>
+                <p>Top learners ranked by XP points</p>
+            </div>
+            <div id="loading" class="loading-spinner">
+                <div class="spinner"></div>
+            </div>
+            <div class="card lb-card anim-fade-in-up" id="lbCard" style="display:none">
+                <div class="lb-row header">
+                    <span>Rank</span><span>User</span><span>XP</span><span>Level</span><span>Streak</span></div>
+                <div id="lbBody"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/theme.js"></script>
+    <script src="/js/api.js"></script>
+    <script>
+        (async () => {
+            try {
+                const leaders = await api.getLeaderboard();
+                const body = document.getElementById('lbBody');
+                if (!leaders.length) { body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">No users yet. Be the first!</div>'; }
+                else {
+                    body.innerHTML = leaders.map(u => {
+                        const rankClass = u.rank === 1 ? 'gold' : u.rank === 2 ? 'silver' : u.rank === 3 ? 'bronze' : '';
+                        const rankIcon = u.rank === 1 ? '🥇' : u.rank === 2 ? '🥈' : u.rank === 3 ? '🥉' : u.rank;
+                        const initials = (u.full_name || u.username).slice(0, 2).toUpperCase();
+                        return `<div class="lb-row anim-fade-in-up" style="animation-delay:${u.rank * 0.05}s">
+              <span class="lb-rank ${rankClass}">${rankIcon}</span>
+              <span class="lb-user"><span class="lb-avatar">${initials}</span><span><span class="lb-username">${u.username}</span><br><span class="lb-name">${u.full_name || ''}</span></span></span>
+              <span class="lb-xp">${u.xp_points} XP</span>
+              <span class="lb-level">Lv.${u.level}</span>
+              <span class="lb-streak">🔥 ${u.streak_days}</span>
+            </div>`;
+                    }).join('');
+                }
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('lbCard').style.display = 'block';
+            } catch (e) { console.error(e); }
+        })();
+    </script>
+</body>
+
+</html>

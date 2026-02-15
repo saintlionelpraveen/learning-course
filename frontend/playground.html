@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Playground — LearnCode</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    <style>
+        .playground {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            height: calc(100vh - var(--navbar-height));
+            margin-top: var(--navbar-height)
+        }
+
+        .editor-side {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color)
+        }
+
+        .editor-tabs {
+            display: flex;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color)
+        }
+
+        .editor-tab {
+            padding: 10px 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            font-family: var(--font-main)
+        }
+
+        .editor-tab.active {
+            color: var(--accent);
+            background: var(--bg-secondary);
+            border-bottom: 2px solid var(--accent)
+        }
+
+        .editor-textarea {
+            flex: 1;
+            width: 100%;
+            border: none;
+            resize: none;
+            padding: 16px;
+            font-family: var(--font-code);
+            font-size: 0.9rem;
+            line-height: 1.7;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            outline: none;
+            tab-size: 2
+        }
+
+        .editor-toolbar {
+            display: flex;
+            gap: 8px;
+            padding: 8px 12px;
+            background: var(--bg-tertiary);
+            border-top: 1px solid var(--border-color)
+        }
+
+        .preview-side {
+            display: flex;
+            flex-direction: column
+        }
+
+        .preview-header {
+            padding: 10px 16px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .preview-frame {
+            flex: 1;
+            border: none;
+            background: white
+        }
+
+        .output-panel {
+            height: 200px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 12px;
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            overflow-y: auto;
+            color: var(--text-secondary);
+            display: none
+        }
+
+        @media(max-width:768px) {
+            .playground {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr 1fr
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-logo">⚡ LearnCode</a>
+            <div class="navbar-links"><a href="/dashboard">Dashboard</a><a href="/playground"
+                    style="color:var(--accent)">Playground</a><a href="/leaderboard">Leaderboard</a></div>
+            <div class="navbar-auth"><button class="theme-toggle" onclick="toggleTheme()">☀️</button></div>
+        </div>
+    </nav>
+
+    <div class="playground">
+        <div class="editor-side">
+            <div class="editor-tabs">
+                <button class="editor-tab active" onclick="switchLang('html')">HTML</button>
+                <button class="editor-tab" onclick="switchLang('css')">CSS</button>
+                <button class="editor-tab" onclick="switchLang('js')">JavaScript</button>
+                <button class="editor-tab" onclick="switchLang('python')">Python</button>
+            </div>
+            <textarea class="editor-textarea" id="editor" spellcheck="false" placeholder="Start coding here...">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;style&gt;
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+    }
+    .card {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(10px);
+      padding: 40px;
+      border-radius: 16px;
+      text-align: center;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class="card"&gt;
+    &lt;h1&gt;🚀 LearnCode Playground&lt;/h1&gt;
+    &lt;p&gt;Edit this code and see live results!&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</textarea>
+            <div class="editor-toolbar">
+                <button class="btn btn-primary btn-sm" onclick="runCode()">▶ Run</button>
+                <button class="btn btn-secondary btn-sm" onclick="clearEditor()">Clear</button>
+                <span id="langLabel" style="margin-left:auto;font-size:0.8rem;color:var(--text-muted)">HTML</span>
+            </div>
+        </div>
+        <div class="preview-side">
+            <div class="preview-header">
+                <span>Live Preview</span>
+                <span id="previewStatus" style="color:var(--success);font-size:0.8rem">● Ready</span>
+            </div>
+            <iframe class="preview-frame" id="preview" sandbox="allow-scripts allow-modals"></iframe>
+            <div class="output-panel" id="outputPanel"></div>
+        </div>
+    </div>
+
+    <script src="/js/theme.js"></script>
+    <script src="/js/api.js"></script>
+    <script>
+        let currentLang = 'html';
+        const saved = { html: document.getElementById('editor').value, css: '', js: '', python: '' };
+
+        function switchLang(lang) {
+            saved[currentLang] = document.getElementById('editor').value;
+            currentLang = lang;
+            document.getElementById('editor').value = saved[lang] || '';
+            document.getElementById('langLabel').textContent = lang.toUpperCase();
+            document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            const out = document.getElementById('outputPanel');
+            out.style.display = lang === 'python' ? 'block' : 'none';
+        }
+
+        function runCode() {
+            saved[currentLang] = document.getElementById('editor').value;
+            if (currentLang === 'python') { runPython(); return; }
+            const iframe = document.getElementById('preview');
+            const doc = iframe.contentDocument || iframe.contentWindow.document;
+            let html = saved.html || '';
+            if (saved.css) html = html.replace('</head>', `<style>${saved.css}</style></head>`);
+            if (saved.js) html = html.replace('</body>', `<script>${saved.js}<\/script></body>`);
+            doc.open(); doc.write(html); doc.close();
+            document.getElementById('previewStatus').textContent = '● Updated';
+            document.getElementById('previewStatus').style.color = 'var(--success)';
+        }
+
+        async function runPython() {
+            const code = document.getElementById('editor').value;
+            const out = document.getElementById('outputPanel');
+            out.textContent = 'Running...';
+            out.style.display = 'block';
+            try {
+                const res = await api.runPython(code);
+                out.textContent = res.success ? (res.output || 'No output') : ('Error: ' + res.error);
+                out.style.color = res.success ? 'var(--success)' : 'var(--danger)';
+            } catch (e) { out.textContent = 'Error: ' + e.message; out.style.color = 'var(--danger)'; }
+        }
+
+        function clearEditor() { document.getElementById('editor').value = ''; }
+
+        // Auto-run on load
+        setTimeout(runCode, 500);
+        // Auto-run on Ctrl+Enter
+        document.getElementById('editor').addEventListener('keydown', (e) => { if (e.ctrlKey && e.key === 'Enter') runCode(); });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — LearnCode</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    <style>
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: var(--bg-primary)
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 440px;
+            padding: 48px;
+            border-radius: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg)
+        }
+
+        .auth-card h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            text-align: center
+        }
+
+        .auth-card .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 32px
+        }
+
+        .auth-card .btn {
+            width: 100%;
+            margin-top: 8px
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 24px;
+            color: var(--text-muted);
+            font-size: 0.9rem
+        }
+
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 24px;
+            font-size: 2rem;
+            font-weight: 800
+        }
+
+        .auth-logo span {
+            background: linear-gradient(135deg, #6C63FF, #FF6B6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="auth-card anim-scale-in">
+            <div class="auth-logo">⚡ <span>LearnCode</span></div>
+            <h1>Welcome Back</h1>
+            <p class="subtitle">Sign in to continue your learning journey</p>
+            <div id="authError" class="form-error" style="text-align:center;margin-bottom:16px"></div>
+            <form id="authForm" data-mode="login">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" class="form-input" placeholder="you@example.com"
+                        required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-input" placeholder="••••••••"
+                        required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">Sign In</button>
+            </form>
+            <p class="auth-footer">Don't have an account? <a href="/register">Create one</a></p>
+            <p class="auth-footer" style="margin-top:8px"><a href="/">← Back to Home</a></p>
+        </div>
+    </div>
+    <script src="/js/theme.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+</body>
+
+</html>
